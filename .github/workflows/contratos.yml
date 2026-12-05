@@ -1,0 +1,36 @@
+name: Entregas del programa
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  contratos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Trabajos y certificado
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          for pattern in ['Project 1*.pdf', 'Project 2*.pdf', 'Project 3*.pdf', 'AI Product Manager Nanodegree.pdf']:
+              if not list(Path('.').glob(pattern)):
+                  raise SystemExit(f'Falta una entrega: {pattern}')
+          PYTHON
+      - name: Integridad de PDF
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          for file in Path('.').glob('*.pdf'):
+              data = file.read_bytes()
+              if not data.startswith(b'%PDF-') or b'%%EOF' not in data[-1024:]:
+                  raise SystemExit(f'Documento PDF incompleto: {file.name}')
+          PYTHON
